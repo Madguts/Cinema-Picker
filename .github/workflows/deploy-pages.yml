@@ -7,6 +7,12 @@ on:
   schedule:
     - cron: '0 * * * *'
   workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to build and deploy to GitHub Pages
+        required: true
+        default: main
+        type: string
 
 permissions:
   contents: read
@@ -23,6 +29,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.ref }}
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
         with:
