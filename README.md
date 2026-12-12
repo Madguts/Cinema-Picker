@@ -21,7 +21,12 @@ the website to `artifacts/cinema-roulette/dist/public`.
 
 The `Deploy Cinema Picker to GitHub Pages` workflow builds and deploys the
 website when changes are pushed to `main`, and refreshes its showtime data
-every hour. It can also be started manually from the Actions tab.
+every hour. It can also be started manually from the Actions tab by choosing a
+branch in the **Run workflow** form. A manual deployment replaces the contents
+of the live GitHub Pages site with that branch's build; it does not push or
+merge anything to `main`. Run the workflow again with `main` selected to
+restore the main-branch site.
+
 Enable GitHub Pages for the repository with **GitHub Actions** as the build
 and deployment source.
 
