@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Film, Shuffle } from 'lucide-react';
 import type { CinemaMovie } from '@/lib/types';
 
@@ -10,61 +10,111 @@ interface SpinButtonProps {
   movies: CinemaMovie[];
 }
 
-interface PosterRingProps {
+interface PosterRing {
   movies: CinemaMovie[];
-  index: number;
-  ringCount: number;
+  radius: number;
+  posterSize: number;
 }
 
-function PosterRing({ movies, index, ringCount }: PosterRingProps) {
-  const radius = ringCount === 1 ? 31 : 29 + (12 * index) / (ringCount - 1);
+interface PosterRingProps {
+  ring: PosterRing;
+  index: number;
+  isSpinning: boolean;
+}
 
-  return (
-    <ul
-      className={`movie-poster-ring pointer-events-none absolute left-1/2 top-1/2 m-0 list-none p-0 ${
-        index % 2 === 1 ? 'movie-poster-ring-reverse' : ''
-      }`}
-      style={{
-        width: `${radius * 2}%`,
-        aspectRatio: '1',
-        animationDuration: `${52 + index * 9}s`,
-      }}
-      aria-label={`Eligible movie posters, ring ${index + 1}`}
-    >
-      {movies.map((movie, movieIndex) => {
-        const angle = -90 + (360 * movieIndex) / movies.length;
-        const radians = (angle * Math.PI) / 180;
+function getRingCapacity(radius: number, posterSize: number, gap: number, movieCount: number) {
+  const posterCornerRadius = Math.hypot(posterSize * 0.75, posterSize * 0.5);
+  const requiredSpacing = posterCornerRadius * 2 + gap;
+  let capacity = 1;
 
-        return (
-          <Poster
-            key={movie.id}
-            movie={movie}
-            style={{
-              left: `${50 + Math.cos(radians) * 50}%`,
-              top: `${50 + Math.sin(radians) * 50}%`,
-              transform: `translate(-50%, -50%) rotate(${angle + 90}deg)`,
-            }}
-          />
+  for (let count = 2; count <= movieCount; count += 1) {
+    const chord = 2 * radius * Math.sin(Math.PI / count);
+    if (chord < requiredSpacing) break;
+    capacity = count;
+  }
+
+  return capacity;
+}
+
+function buildPosterRings(movies: CinemaMovie[], containerWidth: number): PosterRing[] {
+  if (movies.length === 0 || containerWidth <= 0) return [];
+
+  const gap = Math.max(7, containerWidth * 0.016);
+  const buttonRadius = containerWidth * 0.13;
+  const maxPosterSize = Math.min(96, containerWidth * 0.2);
+
+  for (let posterSize = maxPosterSize; posterSize >= 14; posterSize -= 1) {
+    const posterCornerRadius = Math.hypot(posterSize * 0.75, posterSize * 0.5);
+    const minRadius = buttonRadius + posterCornerRadius + gap;
+    const maxRadius = containerWidth / 2 - posterCornerRadius - gap;
+    if (minRadius > maxRadius) continue;
+
+    const minRingSpacing = posterCornerRadius * 2 + gap;
+    const maxRings = Math.min(
+      movies.length,
+      Math.floor((maxRadius - minRadius) / minRingSpacing) + 1,
+    );
+
+    for (let ringCount = 1; ringCount <= maxRings; ringCount += 1) {
+      let radii: number[];
+      if (ringCount === 1) {
+        const packedRadius =
+          movies.length === 1
+            ? minRadius
+            : (posterCornerRadius * 2 + gap) / (2 * Math.sin(Math.PI / movies.length));
+        const radius = Math.max(minRadius, packedRadius);
+        if (radius > maxRadius) continue;
+        radii = [radius];
+      } else {
+        radii = Array.from(
+          { length: ringCount },
+          (_, index) => minRadius + ((maxRadius - minRadius) * index) / (ringCount - 1),
         );
-      })}
-    </ul>
-  );
+      }
+      const capacities = radii.map((radius) =>
+        getRingCapacity(radius, posterSize, gap, movies.length),
+      );
+      if (capacities.reduce((total, capacity) => total + capacity, 0) < movies.length) continue;
+
+      const ringMovies = radii.map(() => [] as CinemaMovie[]);
+      let movieIndex = 0;
+      while (movieIndex < movies.length) {
+        for (let ringIndex = 0; ringIndex < ringMovies.length; ringIndex += 1) {
+          if (ringMovies[ringIndex].length >= capacities[ringIndex]) continue;
+          ringMovies[ringIndex].push(movies[movieIndex]);
+          movieIndex += 1;
+          if (movieIndex >= movies.length) break;
+        }
+      }
+
+      return radii.map((radius, index) => ({
+        movies: ringMovies[index],
+        radius,
+        posterSize,
+      }));
+    }
+  }
+
+  return [];
 }
 
 function Poster({
   movie,
+  posterSize,
   style,
 }: {
   movie: CinemaMovie;
+  posterSize: number;
   style: React.CSSProperties;
 }) {
   const [imageError, setImageError] = useState(false);
 
   return (
     <li
-      className="absolute w-[clamp(28px,9vw,48px)] aspect-[2/3] overflow-hidden rounded-md"
+      className="absolute aspect-[2/3] overflow-hidden rounded-md"
       style={{
         ...style,
+        width: posterSize,
         border: '1px solid rgba(255,234,0,0.35)',
         background: '#171717',
         boxShadow: '0 5px 18px rgba(0,0,0,0.65)',
@@ -85,7 +135,7 @@ function Poster({
           role="img"
           aria-label={`${movie.title} poster`}
         >
-          <Film size={18} style={{ color: '#FFEA00' }} />
+          <Film size={Math.max(12, posterSize * 0.3)} style={{ color: '#FFEA00' }} />
           <span className="line-clamp-3 text-[8px] leading-tight" style={{ color: '#ddd' }}>
             {movie.title}
           </span>
@@ -95,25 +145,76 @@ function Poster({
   );
 }
 
-function groupMoviesIntoRings(movies: CinemaMovie[]) {
-  if (movies.length === 0) return [];
+function PosterRing({ ring, index, isSpinning }: PosterRingProps) {
+  const ringRef = useRef<HTMLDivElement>(null);
+  const ringWidth = ring.radius * 2;
+  const regularDuration = 52 + index * 9;
+  const spinDuration = 1.2 + index * 0.18;
 
-  const ringCount = Math.ceil(movies.length / 12);
-  const baseCount = Math.floor(movies.length / ringCount);
-  const extraMovies = movies.length % ringCount;
-  let startIndex = 0;
+  useEffect(() => {
+    const animation = ringRef.current?.getAnimations()[0];
+    animation?.updatePlaybackRate(isSpinning ? regularDuration / spinDuration : 1);
+  }, [isSpinning, regularDuration, spinDuration]);
 
-  return Array.from({ length: ringCount }, (_, index) => {
-    const ringSize = baseCount + (index < extraMovies ? 1 : 0);
-    const ringMovies = movies.slice(startIndex, startIndex + ringSize);
-    startIndex += ringSize;
-    return ringMovies;
-  });
+  return (
+    <div
+      ref={ringRef}
+      className={`movie-poster-ring pointer-events-none absolute left-1/2 top-1/2 ${
+        index % 2 === 1 ? 'movie-poster-ring-reverse' : ''
+      }`}
+      style={{
+        width: ringWidth,
+        aspectRatio: '1',
+        animationDuration: `${regularDuration}s`,
+      }}
+    >
+      <ul
+        className={`movie-poster-ring-cards ${isSpinning ? 'is-pulled' : ''}`}
+        aria-label={`Eligible movie posters, ring ${index + 1}`}
+      >
+        {ring.movies.map((movie, movieIndex) => {
+          const angle = -90 + (360 * movieIndex) / ring.movies.length;
+          const radians = (angle * Math.PI) / 180;
+
+          return (
+            <Poster
+              key={movie.id}
+              movie={movie}
+              posterSize={ring.posterSize}
+              style={{
+                left: `${50 + Math.cos(radians) * 50}%`,
+                top: `${50 + Math.sin(radians) * 50}%`,
+                transform: `translate(-50%, -50%) rotate(${angle + 90}deg)`,
+              }}
+            />
+          );
+        })}
+      </ul>
+    </div>
+  );
 }
 
 export function SpinButton({ onClick, isSpinning, disabled, hasResult, movies }: SpinButtonProps) {
   const btnRef = useRef<HTMLButtonElement>(null);
-  const movieRings = groupMoviesIntoRings(movies);
+  const orbitRef = useRef<HTMLDivElement>(null);
+  const [containerWidth, setContainerWidth] = useState(500);
+  const movieRings = useMemo(
+    () => buildPosterRings(movies, containerWidth),
+    [movies, containerWidth],
+  );
+
+  useEffect(() => {
+    const element = orbitRef.current;
+    if (!element) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      const width = Math.round(entry.contentRect.width);
+      setContainerWidth((currentWidth) => (currentWidth === width ? currentWidth : width));
+    });
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (isSpinning && btnRef.current) {
@@ -123,6 +224,7 @@ export function SpinButton({ onClick, isSpinning, disabled, hasResult, movies }:
 
   return (
     <div
+      ref={orbitRef}
       className="relative mx-auto aspect-square w-full max-w-[500px]"
       data-testid="movie-randomizer"
     >
@@ -134,12 +236,12 @@ export function SpinButton({ onClick, isSpinning, disabled, hasResult, movies }:
           background: 'radial-gradient(circle, rgba(255,234,0,0.035), transparent 68%)',
         }}
       />
-      {movieRings.map((ringMovies, index) => (
+      {movieRings.map((ring, index) => (
         <PosterRing
-          key={ringMovies[0]?.id ?? index}
-          movies={ringMovies}
+          key={ring.movies[0]?.id ?? index}
+          ring={ring}
           index={index}
-          ringCount={movieRings.length}
+          isSpinning={isSpinning}
         />
       ))}
 
@@ -149,7 +251,7 @@ export function SpinButton({ onClick, isSpinning, disabled, hasResult, movies }:
         disabled={disabled || isSpinning}
         data-testid="button-spin"
         aria-label={isSpinning ? 'Choosing a movie' : hasResult ? 'Spin again' : 'Spin the reel'}
-        className="group absolute left-1/2 top-1/2 flex aspect-square w-[34%] max-w-[160px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-2 rounded-full transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFEA00]"
+        className="group absolute left-1/2 top-1/2 z-10 flex aspect-square w-[26%] max-w-[136px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-1.5 rounded-full transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FFEA00]"
         style={{
           background: disabled ? '#171717' : '#FFEA00',
           border: disabled ? '1px solid #2a2a2a' : '1px solid #fff36a',
@@ -160,7 +262,7 @@ export function SpinButton({ onClick, isSpinning, disabled, hasResult, movies }:
         }}
       >
         <Shuffle
-          size={24}
+          size={22}
           className={`${isSpinning ? 'animate-spin movie-spin-icon' : 'transition-transform group-hover:rotate-12'}`}
           style={{ transition: 'transform 0.3s ease' }}
         />

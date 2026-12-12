@@ -223,10 +223,13 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <div className="mt-8 grid items-stretch gap-6 md:grid-cols-2">
           {/* Day picker */}
-          <div>
-            <div className="mb-3 text-xs font-medium uppercase tracking-widest" style={{ color: '#777' }}>
+          <div
+            className="rounded-xl p-5"
+            style={{ background: '#111', border: '1px solid #1e1e1e' }}
+          >
+            <div className="mb-5 text-xs font-medium uppercase tracking-widest" style={{ color: '#777' }}>
               Select a day
             </div>
             <DayPicker selectedDate={selectedDate} onDateChange={setSelectedDate} />
