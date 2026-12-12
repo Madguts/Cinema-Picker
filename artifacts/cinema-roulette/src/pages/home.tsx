@@ -113,147 +113,141 @@ export default function HomePage() {
         </p>
       </div>
 
-      {/* Main controls */}
-      <div className="flex-1 max-w-2xl mx-auto w-full px-4 md:px-6 pb-20">
-        {/* Movie randomizer */}
-        <section className="mb-10" aria-label="Movie randomizer">
-          <div className="mb-4 text-center">
-            <p className="text-xs uppercase tracking-[0.3em] font-medium" style={{ color: '#777' }}>
-              The movie roulette
-            </p>
-            <p className="mt-2 text-sm" style={{ color: '#555' }}>
-              Spin to find your next cinema trip.
-            </p>
-          </div>
-          {isLoading ? (
-            <div
-              className="mx-auto flex aspect-square w-full max-w-[430px] items-center justify-center rounded-full"
-              style={{ border: '1px solid #1e1e1e', color: '#666' }}
-            >
-              <span className="font-mono text-sm" style={{ animation: 'amber-pulse 1.5s ease-in-out infinite' }}>
-                Loading showtimes...
-              </span>
-            </div>
-          ) : error ? (
-            <div
-              className="mx-auto flex aspect-square w-full max-w-[430px] flex-col items-center justify-center gap-3 rounded-full px-8 text-center"
-              style={{ border: '1px solid #2a0000', background: '#110000', color: '#ff6666' }}
-            >
-              <AlertCircle size={20} />
-              <span className="text-sm">Failed to load showtimes. Try another day.</span>
-            </div>
-          ) : (
-            <SpinButton
-              onClick={handleSpin}
-              isSpinning={isSpinning}
-              disabled={eligibleCount === 0}
-              hasResult={pickedMovie !== null}
-              movies={eligibleMovies}
-            />
-          )}
-
-          {/* Availability + veto row */}
-          <div className="mt-5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              {!isLoading && !error && eligibleCount > 0 && (
-                <>
-                  <div
-                    className="w-1.5 h-1.5 rounded-full"
-                    style={{ background: '#FFEA00', boxShadow: '0 0 6px rgba(255,234,0,0.6)' }}
-                  />
-                  <span className="text-xs font-mono" style={{ color: '#888' }}>
-                    {eligibleCount} film{eligibleCount !== 1 ? 's' : ''} available
-                    {totalMovies > eligibleCount && ` of ${totalMovies}`}
-                  </span>
-                </>
-              )}
-              {!isLoading && !error && eligibleCount === 0 && totalMovies > 0 && (
-                <>
-                  <div className="w-1.5 h-1.5 rounded-full" style={{ background: '#ff4444' }} />
-                  <span className="text-xs font-mono" style={{ color: '#ff4444' }}>
-                    No films match this window
-                  </span>
-                </>
-              )}
-            </div>
-
-            {!isLoading && totalMovies > 0 && (
-              <button
-                onClick={() => setVetoModalOpen(true)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-all hover:opacity-80"
-                style={{
-                  background: vetoedCount > 0 ? 'rgba(255,234,0,0.08)' : '#111',
-                  border: `1px solid ${vetoedCount > 0 ? 'rgba(255,234,0,0.2)' : '#222'}`,
-                  color: vetoedCount > 0 ? '#FFEA00' : '#555',
-                }}
+      {/* Randomizer and result */}
+      <div className="flex-1 max-w-6xl mx-auto w-full px-4 md:px-6 pb-20">
+        <div className={`randomizer-result-layout grid gap-8 ${pickedMovie ? 'has-result' : ''}`}>
+          <section className="min-w-0" aria-label="Movie randomizer">
+            {isLoading ? (
+              <div
+                className="mx-auto flex aspect-square w-full max-w-[500px] items-center justify-center rounded-full"
+                style={{ border: '1px solid #1e1e1e', color: '#666' }}
               >
-                <Ban size={12} />
-                <span>Veto movies{vetoedCount > 0 ? ` (${vetoedCount})` : ''}</span>
-              </button>
+                <span className="font-mono text-sm" style={{ animation: 'amber-pulse 1.5s ease-in-out infinite' }}>
+                  Loading showtimes...
+                </span>
+              </div>
+            ) : error ? (
+              <div
+                className="mx-auto flex aspect-square w-full max-w-[500px] flex-col items-center justify-center gap-3 rounded-full px-8 text-center"
+                style={{ border: '1px solid #2a0000', background: '#110000', color: '#ff6666' }}
+              >
+                <AlertCircle size={20} />
+                <span className="text-sm">Failed to load showtimes. Try another day.</span>
+              </div>
+            ) : (
+              <SpinButton
+                onClick={handleSpin}
+                isSpinning={isSpinning}
+                disabled={eligibleCount === 0}
+                hasResult={pickedMovie !== null}
+                movies={eligibleMovies}
+              />
+            )}
+
+            <div className="mx-auto mt-4 flex min-h-8 w-full max-w-[500px] items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2">
+                {!isLoading && !error && eligibleCount > 0 && (
+                  <>
+                    <div
+                      className="h-1.5 w-1.5 flex-shrink-0 rounded-full"
+                      style={{ background: '#FFEA00', boxShadow: '0 0 6px rgba(255,234,0,0.6)' }}
+                    />
+                    <span className="text-xs font-mono" style={{ color: '#888' }}>
+                      {eligibleCount} film{eligibleCount !== 1 ? 's' : ''} available
+                      {totalMovies > eligibleCount && ` of ${totalMovies}`}
+                    </span>
+                  </>
+                )}
+                {!isLoading && !error && eligibleCount === 0 && totalMovies > 0 && (
+                  <>
+                    <div className="h-1.5 w-1.5 flex-shrink-0 rounded-full" style={{ background: '#ff4444' }} />
+                    <span className="text-xs font-mono" style={{ color: '#ff4444' }}>
+                      No films match this window
+                    </span>
+                  </>
+                )}
+              </div>
+
+              {!isLoading && totalMovies > 0 && (
+                <button
+                  onClick={() => setVetoModalOpen(true)}
+                  className="flex flex-shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all hover:opacity-80"
+                  style={{
+                    background: vetoedCount > 0 ? 'rgba(255,234,0,0.08)' : '#111',
+                    border: `1px solid ${vetoedCount > 0 ? 'rgba(255,234,0,0.2)' : '#222'}`,
+                    color: vetoedCount > 0 ? '#FFEA00' : '#555',
+                  }}
+                >
+                  <Ban size={12} />
+                  <span>Veto movies{vetoedCount > 0 ? ` (${vetoedCount})` : ''}</span>
+                </button>
+              )}
+            </div>
+          </section>
+
+          <div className="min-w-0">
+            {pickedMovie && !isLoading && (
+              <div key={`${pickedMovie.id}-${spinCount}`}>
+                <div
+                  className="mb-4 text-center text-xs font-medium uppercase tracking-widest"
+                  style={{ color: 'rgba(255,234,0,0.5)' }}
+                >
+                  Your film
+                </div>
+                <div style={{ animation: 'reveal-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
+                  <MovieResult
+                    movie={pickedMovie}
+                    onVeto={handleVeto}
+                    isSpinning={isSpinning}
+                    startTime={startTime}
+                    endTime={endTime}
+                  />
+                </div>
+              </div>
+            )}
+
+            {!isLoading && !error && eligibleCount === 0 && !pickedMovie && (
+              <div
+                className="text-center rounded-xl py-16"
+                style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+              >
+                <Film size={40} className="mx-auto mb-4" style={{ color: '#2a2a2a' }} />
+                <p className="mb-1 text-lg font-medium" style={{ color: '#444' }}>
+                  Nothing showing in that window.
+                </p>
+                <p className="text-sm" style={{ color: '#333' }}>
+                  Try widening your time range or choosing a different day.
+                </p>
+              </div>
             )}
           </div>
-        </section>
-
-        {/* Day picker */}
-        <div className="mb-8">
-          <div className="text-xs uppercase tracking-widest mb-3 font-medium" style={{ color: '#777' }}>
-            Select a day
-          </div>
-          <DayPicker selectedDate={selectedDate} onDateChange={setSelectedDate} />
         </div>
 
-        {/* Time range */}
-        <div
-          className="mb-6 p-5 rounded-xl"
-          style={{ background: '#111', border: '1px solid #1e1e1e' }}
-        >
-          <div className="text-xs uppercase tracking-widest mb-5 font-medium" style={{ color: '#777' }}>
-            Time window
-          </div>
-          <TimeRangeSlider
-            startTime={startTime}
-            endTime={endTime}
-            onStartChange={setStartTime}
-            onEndChange={setEndTime}
-          />
-        </div>
-
-        {/* Result */}
-        {pickedMovie && !isLoading && (
-          <div key={`${pickedMovie.id}-${spinCount}`}>
-            <div
-              className="text-xs uppercase tracking-widest mb-4 font-medium text-center"
-              style={{ color: 'rgba(255,234,0,0.5)' }}
-            >
-              Your film
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {/* Day picker */}
+          <div>
+            <div className="mb-3 text-xs font-medium uppercase tracking-widest" style={{ color: '#777' }}>
+              Select a day
             </div>
-            <div style={{ animation: 'reveal-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards' }}>
-              <MovieResult
-                movie={pickedMovie}
-                onVeto={handleVeto}
-                isSpinning={isSpinning}
-                startTime={startTime}
-                endTime={endTime}
-              />
-            </div>
+            <DayPicker selectedDate={selectedDate} onDateChange={setSelectedDate} />
           </div>
-        )}
 
-        {/* Empty state */}
-        {!isLoading && !error && eligibleCount === 0 && !pickedMovie && (
+          {/* Time range */}
           <div
-            className="text-center py-16 rounded-xl"
-            style={{ background: '#0d0d0d', border: '1px solid #1a1a1a' }}
+            className="rounded-xl p-5"
+            style={{ background: '#111', border: '1px solid #1e1e1e' }}
           >
-            <Film size={40} className="mx-auto mb-4" style={{ color: '#2a2a2a' }} />
-            <p className="text-lg mb-1 font-medium" style={{ color: '#444' }}>
-              Nothing showing in that window.
-            </p>
-            <p className="text-sm" style={{ color: '#333' }}>
-              Try widening your time range or choosing a different day.
-            </p>
+            <div className="mb-5 text-xs font-medium uppercase tracking-widest" style={{ color: '#777' }}>
+              Time window
+            </div>
+            <TimeRangeSlider
+              startTime={startTime}
+              endTime={endTime}
+              onStartChange={setStartTime}
+              onEndChange={setEndTime}
+            />
           </div>
-        )}
+        </div>
       </div>
 
       {/* Veto modal */}

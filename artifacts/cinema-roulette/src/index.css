@@ -299,6 +299,49 @@ body::before {
   animation: amber-pulse 2s ease-in-out infinite;
 }
 
+.movie-poster-ring {
+  transform: translate(-50%, -50%);
+  animation-name: movie-orbit;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.movie-poster-ring-reverse {
+  animation-direction: reverse;
+}
+
+.randomizer-result-layout.has-result {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 960px), (min-width: 840px) and (orientation: landscape) {
+  .randomizer-result-layout.has-result {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: center;
+  }
+}
+
+@keyframes movie-orbit {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movie-poster-ring {
+    animation: none;
+    will-change: auto;
+  }
+
+  .movie-spin-icon {
+    animation: none;
+  }
+}
+
 .font-serif {
   font-family: 'Playfair Display', Georgia, serif;
 }

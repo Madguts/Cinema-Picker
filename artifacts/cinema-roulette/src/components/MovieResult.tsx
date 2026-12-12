@@ -134,7 +134,7 @@ export function MovieResult({ movie, onVeto, isSpinning, startTime, endTime }: M
 
         <div className="flex flex-col md:flex-row gap-0">
           {/* Poster column */}
-          <div className="relative md:w-56 lg:w-64 flex-shrink-0">
+          <div className="relative md:w-40 lg:w-48 xl:w-56 flex-shrink-0">
             <div className="aspect-[2/3] md:aspect-auto md:h-full overflow-hidden" style={{ minHeight: '300px' }}>
               {posterUrl && !imageError ? (
                 <img
